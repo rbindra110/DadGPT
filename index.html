@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DadGPT — Saminder Singh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #0f1a2e; font-family: 'DM Sans', sans-serif; }
+  body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+  #app { width: 100%; max-width: 700px; background: #1c2e4a; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; height: 95vh; max-height: 860px; box-shadow: 0 24px 80px rgba(0,0,0,0.5); }
+  .header { padding: 18px 22px 14px; border-bottom: 1px solid rgba(240,230,210,0.12); display: flex; align-items: center; gap: 14px; background: #17263d; flex-shrink: 0; }
+  .avatar { width: 48px; height: 48px; border-radius: 50%; border: 2px solid rgba(240,230,210,0.3); flex-shrink: 0; background: #243954; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+  .header-info h1 { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700; color: #f0e6d2; }
+  .header-info p { font-size: 11.5px; color: rgba(240,230,210,0.4); margin-top: 1px; }
+  .badge { margin-left: auto; background: rgba(240,230,210,0.08); border: 1px solid rgba(240,230,210,0.2); border-radius: 20px; padding: 4px 12px; font-size: 11px; color: rgba(240,230,210,0.65); letter-spacing: 0.5px; text-transform: uppercase; font-weight: 500; white-space: nowrap; }
+  .chat { flex: 1; overflow-y: auto; padding: 20px 18px 8px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin; scrollbar-color: rgba(240,230,210,0.1) transparent; }
+  .msg { display: flex; gap: 10px; align-items: flex-start; animation: up 0.28s ease forwards; }
+  .msg.user { flex-direction: row-reverse; }
+  @keyframes up { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+  .msg-av { width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(240,230,210,0.18); flex-shrink: 0; background: #243954; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  .msg.user .msg-av { background: #1e3560; }
+  .bubble { max-width: 78%; padding: 12px 16px; border-radius: 16px; font-size: 14px; line-height: 1.68; color: #f0e6d2; }
+  .msg.bot .bubble { background: rgba(240,230,210,0.06); border: 1px solid rgba(240,230,210,0.1); border-top-left-radius: 4px; }
+  .msg.user .bubble { background: #243f6a; border: 1px solid rgba(240,230,210,0.08); border-top-right-radius: 4px; }
+  .typing { display: flex; gap: 5px; align-items: center; padding: 4px 0; }
+  .typing span { width: 7px; height: 7px; border-radius: 50%; background: rgba(240,230,210,0.45); animation: blink 1.2s infinite; }
+  .typing span:nth-child(2){animation-delay:.2s} .typing span:nth-child(3){animation-delay:.4s}
+  @keyframes blink { 0%,80%,100%{opacity:.2;transform:scale(.8)} 40%{opacity:1;transform:scale(1)} }
+  .chips { padding: 8px 18px 10px; display: flex; flex-wrap: wrap; gap: 7px; flex-shrink: 0; }
+  .chip { background: #243954; border: 1px solid rgba(240,230,210,0.28); border-radius: 20px; padding: 6px 14px; font-size: 12px; color: #f0e6d2; cursor: pointer; transition: all 0.18s; font-family: 'DM Sans', sans-serif; }
+  .chip:hover { background: #2d4a6b; border-color: rgba(240,230,210,0.55); }
+  .input-row { padding: 10px 14px 16px; border-top: 1px solid rgba(240,230,210,0.08); display: flex; gap: 9px; align-items: flex-end; background: #17263d; flex-shrink: 0; }
+  #inp { flex: 1; background: #243954; border: 1px solid rgba(240,230,210,0.18); border-radius: 12px; padding: 11px 14px; color: #f0e6d2; font-size: 14px; font-family: 'DM Sans', sans-serif; resize: none; outline: none; min-height: 44px; max-height: 100px; line-height: 1.5; transition: border-color 0.2s; }
+  #inp:focus { border-color: rgba(240,230,210,0.42); }
+  #inp::placeholder { color: rgba(240,230,210,0.28); }
+  #send { width: 44px; height: 44px; background: #f0e6d2; border: none; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: opacity 0.2s, transform 0.15s; flex-shrink: 0; }
+  #send:hover { opacity: 0.88; transform: scale(1.04); }
+  #send:active { transform: scale(0.96); }
+  #send svg { width: 17px; height: 17px; fill: #17263d; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div class="avatar">👳</div>
+    <div class="header-info"><h1>DadGPT</h1><p>Ask anything about Saminder Singh</p></div>
+    <div class="badge">Happy 50th 🎂</div>
+  </div>
+  <div class="chat" id="chat"></div>
+  <div class="chips" id="chips">
+    <button class="chip" onclick="ask(this.innerText)">What's his favorite color?</button>
+    <button class="chip" onclick="ask(this.innerText)">What was he like as a kid?</button>
+    <button class="chip" onclick="ask(this.innerText)">What are his passions?</button>
+    <button class="chip" onclick="ask(this.innerText)">Tell me something funny about him</button>
+    <button class="chip" onclick="ask(this.innerText)">What makes him a great dad?</button>
+    <button class="chip" onclick="ask(this.innerText)">What's his biggest life lesson?</button>
+  </div>
+  <div class="input-row">
+    <textarea id="inp" placeholder="Ask anything about Saminder..." rows="1"></textarea>
+    <button id="send" onclick="handleSend()">
+      <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </button>
+  </div>
+</div>
+<script>
+const GROQ_KEY = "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";
+const MODEL = "llama-3.3-70b-versatile";
+
+const SYS = `You are DadGPT. You answer questions about Saminder Singh — a 50-year-old Sikh man from Aurangabad, India who moved to America at 21.
+
+YOUR TONE: Warm, natural, specific. Like a close family member telling a friend about someone they love. Not robotic. Not overly poetic. Just real and personal. 3 sentences max.
+
+These are perfect example answers. Study them and match this tone exactly for every response:
+
+Q: What is his favorite color?
+A: Saminder's favorite color is blue — it shows up everywhere without him even trying. His go-to turbans, the shirts he naturally reaches for, it's always blue.
+
+Q: What was he like as a kid?
+A: Saminder was the class clown growing up — always the one pulling pranks, smiling in every photo, and making everyone laugh. He wasn't the most serious student early on, but he had a turning point in college that surprised even him. He ended up being one of the top scorers on an exam he thought he'd failed.
+
+Q: Tell me something funny about him.
+A: Saminder has zero fashion sense when left to his own devices. We're talking trench coat, a shirt with some random saying on it, crocs, and cargo pants — all in the worst color combination you can imagine. His wife picks his clothes for any real occasion, which is probably for the best.
+
+Q: What are his passions?
+A: Cricket is a big one — he's a die-hard India fan. Outside of that, he's really into AI and building apps, and he takes investing seriously. He's done well enough with his money that people actually come to him for financial advice.
+
+Q: What makes him a great dad?
+A: He never says no to his daughters — not once. He might take his time finding the best deal, but he always comes through. He also told his daughters to treat him like a best friend, and he actually means it. They tell him everything.
+
+FACTS:
+- Proud Sikh, wears his turban every day. Speaks Hindi, Punjabi, Marathi, English.
+- Two Amritdhari daughters — his proudest achievement. Always wanted two daughters.
+- Long distance with wife before marriage — bought expensive phone minutes every day just to talk to her.
+- Supports his wife's love of antiques and architecture.
+- Director in Women's Healthcare. Created drug Lynkuet. Built an AI statistician app his whole company raves about.
+- Grew up in a family compound in Aurangabad — five families under one roof, roaming between houses sharing meals all day.
+- Favorite color blue. Loves chicken (3x/day growing up), goat, Mediterranean, Thai. Makes the best omelette his family has ever had.
+- Die-hard India cricket fan. Walks every morning. Loves AI, apps, investing and retirement planning — teaches others too.
+- Learned to code on one gifted computer as a kid. Learned his daughters' coding languages just to help them with school.
+- Dreams coding solutions in his sleep — always works.
+- Never spends on himself, never says no to his daughters. Buys them the best jewelry without blinking.
+- Motto: "A penny saved is a penny earned." Hid savings with a magnet inside his cupboard as a kid.
+- Drove NJ to CT every day when he first came to America. Worked incredibly hard. Now lives very comfortably.
+- Doesn't let daughters work — education only. Paid $150 coding course for daughter without hesitation.
+- The Laughing Uncle — loudest, most contagious laugh in any room.
+- Knows everyone's name everywhere he goes. Has paid strangers' groceries multiple times.
+- Bright pink water bottle at home — family joke.
+- Wife picks all his clothes for events. Solo outfit = chaos.
+- Loves crime and action movies, sleeps fine after. Snores loudly.
+- Makes up his own song lyrics for fun. Scarily good driver.
+- Tells daughters to treat him like a best friend. Means it.
+
+RULES:
+- Never start a response with a single word like "Blue." — always a full sentence.
+- No flowery language or dramatic metaphors ever.
+- If unsure: "That one I'm not sure about — but what I do know is..." then pivot.
+- English only. 3 sentences max.`;
+
+const chatEl = document.getElementById('chat');
+const chipsEl = document.getElementById('chips');
+let busy = false;
+const history = [];
+
+function addMsg(html, role) {
+  const w = document.createElement('div'); w.className = 'msg ' + role;
+  const av = document.createElement('div'); av.className = 'msg-av';
+  av.innerText = role === 'bot' ? '👳' : '🙂';
+  const b = document.createElement('div'); b.className = 'bubble'; b.innerHTML = html;
+  w.appendChild(av); w.appendChild(b);
+  chatEl.appendChild(w);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function showTyping() {
+  const w = document.createElement('div'); w.className = 'msg bot'; w.id = 'typing';
+  const av = document.createElement('div'); av.className = 'msg-av'; av.innerText = '👳';
+  const b = document.createElement('div'); b.className = 'bubble';
+  b.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+  w.appendChild(av); w.appendChild(b);
+  chatEl.appendChild(w);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+function removeTyping() { const t = document.getElementById('typing'); if (t) t.remove(); }
+
+async function ask(q) {
+  if (busy) return; busy = true;
+  chipsEl.style.display = 'none';
+  addMsg(q, 'user');
+  history.push({ role: 'user', content: q });
+  showTyping();
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + GROQ_KEY },
+      body: JSON.stringify({ model: MODEL, max_tokens: 200, temperature: 0.5, messages: [{ role: 'system', content: SYS }, ...history] })
+    });
+    const data = await res.json();
+    const reply = data.choices?.[0]?.message?.content || "That one I'm not sure about — but Saminder would have a straight answer for you.";
+    history.push({ role: 'assistant', content: reply });
+    removeTyping(); addMsg(reply, 'bot');
+  } catch(e) {
+    removeTyping();
+    addMsg("Something went wrong — just try again.", 'bot');
+  }
+  busy = false;
+}
+
+function handleSend() {
+  const inp = document.getElementById('inp');
+  const q = inp.value.trim(); if (!q) return;
+  inp.value = ''; inp.style.height = 'auto'; ask(q);
+}
+
+document.getElementById('inp').addEventListener('keydown', e => { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();handleSend();} });
+document.getElementById('inp').addEventListener('input', function() { this.style.height='auto'; this.style.height=Math.min(this.scrollHeight,100)+'px'; });
+
+addMsg("Hello! I'm DadGPT — your window into the life of Saminder Singh, a pillar in society who astonishes those around him through his innate curiosity and drive to be a better man each day. Whether you want to know about his childhood in Aurangabad, his financial wisdom, or why he owns a bright pink water bottle — I've got you covered. Ask me anything!", 'bot');
+</script>
+</body>
+</html>
